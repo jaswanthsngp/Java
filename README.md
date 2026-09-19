@@ -303,3 +303,229 @@ public class Car {
     */
 }
 ```
+
+### Class Inheritance
+
+- Java supports only Single (A -> B), Hierarchial (A -> B, A -> C), and Multi-Level (A -> B -> C) inheritance. Multiple (A -> C, B -> C) inheritance is left out by design for classes
+
+Eg.
+
+```java
+package com.jaswanthsngp;
+
+public class Vehicle {
+    public Vehicle() {
+        
+    }
+
+    public bool startVehicle() {
+
+    }
+
+    public string getMetaData() {
+
+    }
+}
+
+public class Car extends Vehicle {
+    public Car() {
+        // initialize parent classs in constructor
+        super();
+    }
+
+    @Override
+    public string getMetaData() {
+        // to override a method, we must use @Override annotation
+    }
+}
+
+public class Bike extends Vehicle {
+    public Bike() {
+        super()
+    }
+
+    public int getSpeed() {
+        // custom child-only methods can also be defined, which 
+        // do not interfere with parent class methods
+    }
+}
+
+```
+
+### Interfaces
+
+- Interfaces contain fields, abstract methods (without definition) and static / default methods
+- Any non-abstract class inheriting the interface must implement all the non-static / non-default methods
+- static methods -> called by using interface name
+- default methods -> any non-static & non-abstract methods in interface. Child class doesn't need to implement these
+- abstract methods -> empty method definitions -> must be implemented by child classes
+- Following types can implement an interface
+    - Java Class
+    - Java Abstract Class
+    - Java Nested Class
+    - Java Enum
+    - Java Dynamic Proxy
+- An Interface can inherit other interfaces. Single, Hierarchial, Multi Level, and Multiple inheritances are allowed from interface to interface
+- Interfaces are best used to implement multiple inheritance structures & abstraction in java.
+
+Example Implementation:
+
+```java
+
+public interface testInterface {
+    // by default, all the fields are static final by default
+    int somefield = 32;
+
+    // any methods without static / default keyword are abstract by default
+    public void getSomeField();
+
+    public default void someDefaultMethod() {
+        doSomeThing();
+    }
+
+    public static void someStaticMethod() {
+        doSomeThing();
+    }
+}
+
+public class testClass implements testInterface {
+    @Override
+    public void getSomeField() {
+        // do something
+    }
+}
+```
+
+### Abstract Classes
+
+Abstract classes are more like a combination of both class and an interface. With these
+
+- You can define a default template of a class, by implementing an interface
+- You can extend this abstract class to form new classes, maintaining structural hierarchy
+
+Example Implementation, with Interface and a child class
+```java
+
+// interface definition
+public interface URLProcessor {
+    public void process(URL url) throws IOException;
+}
+
+// abstract class implemented from interface, making sure 
+// 'process' method will be same across child classes
+public abstract class URLProcessorBase implements URLProcessor {
+
+    public void process(URL url) throws IOException {
+        URLConnection urlConnection = url.openConnection();
+        InputStream input = urlConnection.getInputStream();
+
+        try{
+            processURLData(input);
+        } finally {
+            input.close();
+        }
+    }
+
+    protected abstract void processURLData(InputStream input)
+        throws IOException;
+
+}
+
+// Sub class impleemntation
+public class URLProcessorImpl extends URLProcessorBase {
+
+    @Override
+    protected void processURLData(InputStream input) throws IOException {
+        int data = input.read();
+        while(data != -1){
+            System.out.println((char) data);
+            data = input.read();
+        }
+    }
+}
+
+// main
+URLProcessor urlProcessor = new URLProcessorImpl();
+urlProcessor.process(new URL("http://example.com"));
+
+
+// here, we see user instantiating a new object of subclass
+
+// if he needs a custom definition for this one use case, abstract class helps him
+// create an inline object, making the implementation more flexible
+
+URLProcessor customOneTimer = new URLProcessorBase {
+    @Override
+    protected void processURLData(InputStream input) throws IOException { 
+        System.out.println("Some custom processing for " + input.read());
+    }
+}
+```
+
+### Enums
+
+- A collection of static values that can be used as variables
+
+Basic Example:
+```java
+public enum Level {
+    LOW, MEDIUM, HIGH;
+}
+```
+
+Advanced Example:
+```java
+public enum Level {
+    LOW {
+        @Override
+        public string metadata() {
+            return LOW + this.value;
+        }
+    },
+    MEDIUM(1) {
+        @Override
+        public string metadata() {
+            return MEDIUM + this.value;
+        }
+    },
+    HIGH(2) {
+        @Override
+        public string metadata() {
+            return HIGH + this.value;
+        }
+    };
+
+    // enums can contain fields, and custom constructors
+    public value = 0;
+    Level(int val) {
+        this.value = val;
+    }
+
+    // abstract methods can be defined too, and must be implemented 
+    // as objects, since inheritance doesn't work for Enums
+    public abstract string metadata();
+}
+```
+
+### Record
+
+- A special type of class, that contains only static final values.
+- Record once created cannot be modified
+- Methods can be defined in an enum, to do some processing
+
+Example:
+```java
+public record Vehicle(String brand, String licensePlate) {
+    // fields are defined as params, no constructor needed
+
+    // a custom method to implement processing
+    public String brandAsLowerCase() {
+        return brand().toLowerCase();
+    }
+    // static methods can be used here too
+    public static String brandAsUpperCase(Vehicle vehicle) {
+        return vehicle.brand.toUpperCase();
+    }
+}
+```
+
