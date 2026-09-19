@@ -529,3 +529,71 @@ public record Vehicle(String brand, String licensePlate) {
 }
 ```
 
+## Exception Handling
+
+- Exceptions are thrown when program behaves unexpectely, due to invalid inputs, or intermittent issues (like db or file cursor faiures, etc)
+- Java handles all the exceptions by defualt, and the designed behaviour here is to terminate the program, with an exception stack trace
+- But, this is not very favourable in many cases, like long runnig jobs, or a 24/7 on server, etc.
+- Best solution here is to use try..catch..finally behaviour to catch and handle the exceptions in our way
+- Here is an example exception handling
+
+```java
+class Example {
+    public static void main() {
+        // exception can be handled via try..catch..finally block
+        try {
+            // you try something
+            someMethod();
+            return;
+        } catch(ArithmenicException ae) {
+            // use specific exception type for what you kow could go wrong
+            System.out.println("Invalid Mathematical operation");
+        } catch(Exception e) {
+            // default catch statement for other unexpected errors
+            System.out.prinln("Some error occured");
+        } finally {
+            // gets executed no matter what
+            System.out.println("Exited main");
+
+            // even if the return is executed in try / catch
+            // and a return here takes precendence over any return in try / catch
+            return;
+        }
+    }
+
+    // or you can just throw the exception, for the parent function to handle
+    // it ideal to have exception handling only on top level (main), 
+    // and throw any exceptions from below
+    private static void someMethod() throws ArithmeticException {
+        return 20 / 0;
+    }
+}
+```
+
+### Custom Exceptions
+
+- Not all the existing excptions are suitable for logging, in a real world business case
+- Eg - balance cannot be -ve after a trascaction. we don't have a default exception in java for that
+- This is why, it is often customary to create some custom exceptions, so you understand better when debugging
+
+```java
+
+class CustomException extends Exception {
+    CustomException() {
+
+    }
+    CustomException(String message) {
+    // Exception class has such constructor for passing some custom messages
+    // would be better to use that constructor for flexible code
+        super(message)
+    }
+    CustomException(Throwable cause) {
+    // Throwable is a parent of Exception class, along with Error class
+    // giving a cause with this exception allows this exception to be used by other exceptions
+        super(cause);
+    }
+    CustomException(String message, Throwable cause) {
+        super(message, cause);
+    }
+}
+```
