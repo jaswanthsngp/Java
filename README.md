@@ -639,4 +639,53 @@ public void test() {
 }
 ```
 
+## IO Operations
+
+### Through Terminal
+
+```java
+import java.util.Scanner;
+
+public static void main() {
+    int x = 0;
+
+    // Scanner is a utilit object to read from input streams
+    Scanner sc = new Scanner(System.in);
+    // here, System.in is the default input stream, which is terminal
+
+    x = sc.nextInt();
+
+    String s = "";
+    s = sc.nextLine();
+
+    // output is sout, as we already know
+    System.out.println(s);
+
+    sc.close();
+}
+```
+
+Here are the methods to read from any Stream, without Scanner Object, using System.in as reference
+```java
+public static void main() {
+    int data = System.in.read();
+    // read() returns 1 byte
+
+    byte[] b;
+    System.in.read(b);
+    // reads into bytes array
+
+    int offset = 10, len = 15;
+    System.in.read(b, offset, len);
+    // reads into bytes array, with an offset and a length
+
+    int bytesLeft = System.in.available();
+    // available() gives how many readable bytes are left in the stream
+
+    System.in.close();
+    // and you can cloe the connection once done
+
+    // anyway, scanner is recommended for cleaner code
+}
+```
 
