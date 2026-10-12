@@ -597,3 +597,46 @@ class CustomException extends Exception {
     }
 }
 ```
+
+## Optionals
+
+- This is one way to handle nullable variables in java
+
+```java
+@Test
+public void test() {
+    // initializing with value
+    Optional<String> opt = Optinal.of("Some String");
+    assertTrue(opt.isPresent());
+
+    // initializing with null / other nullable variable
+    opt = ofNullable(null)
+    assertTrue(opt.isEmpty());
+
+    // methods can be executed based on the presence
+    opt.isPresent(() -> "some other string");
+
+    // or default values could be set using literals or methods
+    opt = Optional.ofNullable(null).orElse("default string");
+    opt = Optional.ofNullable(null).orElseGet(() -> "default string");
+
+
+    // another option is to throw an exception (using an exception constructor here)
+    opt = Optional.ofNullable(null).orElseThrow(IllegalArgumentException::new);
+    // by default, this thorws NoSuchElementException
+    opt = Optional.ofNullable(null).orElseThrow();
+
+    // finally, you can use the vaule with .get(),
+    String val = opt.get();
+
+    // transoform with .map()
+    List<String> companies = {"apple", "google", "microsoft"};
+    Optional<List<String>> lstOpt = Optional.of(companies);
+    List<Integer> companySizes = lstOpt.map(x -> x.size());
+
+    // and filter with or without list (searching for a string of size > 20 here)
+    boolean hasBigCompany = lstOpt.filter(x -> x > 20).isPresent();
+}
+```
+
+
