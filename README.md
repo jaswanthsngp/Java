@@ -145,6 +145,154 @@ class Main {
 }
 ```
 
+### Collections
+
+#### ArrayList
+
+- More list C++ vector
+- Sub Class of `List` class, along with LinkedList, Vector, and Stack
+- Iterable + Random Access
+- Adding to an ArrayList -> `arrayList.add(object)`
+- Item at and index can be accessed through expressions - `arrayList.getIndex(0)`
+- To remove -> `arrayList.remove(0)`
+- Usually type-insensitive, but a type can be bounded by initiating as `ArrayList<ClassName>`
+- LinkedList and Vector have similar methods, but ArrayList is faster
+    - LinkedList doesn't have random acccess, and is used rarely
+    - Vector has only synchronous methods, which usually make it better when using multithreading.
+        But, we don't use it because ArrayList can also be used there
+
+
+#### Sets
+
+- No duplicate elements
+- 4 Types
+    - HashSet
+        - Most common / most used
+        - Elements are unordered
+        - Backed by a HashMap 
+    - LinkedHashSet
+        - HashSet + Ordered by insertion
+        - Adding an element again doesn't modify order
+    - TreeSet
+        - Ordered by value
+        - Ordering can be modified by using a Comparator
+    - EnumSet
+        - Set, but for enums only
+    - Plus one more type for Concurrency
+- Methods 
+    - add(object)
+    - contains(object)
+    - remove(object)
+    - addAll(set)
+    - removeAll(set)
+    - retainAll(set)
+    - size()
+    - isEmpty()
+    - clear()
+
+#### Maps
+
+- Key, value pairs + no duplicate keys
+- x Types
+    - HashMap
+    - HashTable
+    - EnumMap
+    - IdentityHashMap
+    - LinkedHashMap
+    - Properties
+    - TreeMap
+    - WeakHashMap
+- Methods
+    - put(key, value)
+    - get(key)
+    - putAll(map)
+    - getOrDefault(key, defaultValue)
+    - containsKey(key)
+    - containsValue(value)
+    - remove(key)
+    - clear()
+    - replace(key, value)
+        - updates only if the keys is exiting
+    - compute(key, lambda(key, value))
+        - Applies lambda on key, value pair and updates the value
+    - computeIfAbsent(key, lambda(key))
+        - Adds return value of lambda for key, if key is absent
+    - computeIfPresent(key, lambda(key, value))
+        - compute, but doesn't execute if key is absent / if value is null
+    - merge(key, defaultValue, lambda(oldValue, newValue))
+        - compute, but safer
+        - when a null is encountered, defaultValue is added
+        - when a non-null is encountered, return value of lambda is added
+
+#### Queue
+
+- Queue is an interface, implemented by both LinkedList and PriorityQueue
+- So, to crete a Queue, we have two methods
+    - `Queue llq = new LinkedList()`
+        - This is the generic Queue implementation
+    - `Queue pq = new PriorityQueue()`
+        - This is for weight based queuing
+- Methods are two types. One throws exception, and the other don't
+    - Throws exception
+        - add(object)   // add
+        - remove()      // remove
+        - element()     // see
+    - Doesn't throw exception
+        - offer(object) // add
+        - poll()        // remove
+        - peek()        // see
+    - Doesn't matter
+        - clear()
+        - size()
+        - contains()
+
+#### Deque
+
+- Deque is also an interface, implemented by both LinkedList and ArrayDeque
+- ArrayDeque is preferred, due to performance
+- Methods
+    - add(object)       // adds to tail
+    - addFirst(object)
+    - addLast(object)
+    - offer(object)     // adds to tail
+    - offerFirst(object)
+    - offerLast(object)
+    - push(object)      // adds to head, throws exception
+    - remove()          // removes from head
+    - removeFirst()
+    - removeLast()
+    - poll()            // removes from head
+    - pollFirst()
+    - pollLast()
+    - pop()             // removes from head
+    - peek()            // shows head
+    - peekFirst()
+    - peekLast()
+    - getFirst()        // throws exception
+    - getLast()
+    - contains()
+    - size()
+    - clear()
+
+#### Stack
+
+- Stack class has 3 basic operations, and is Searchable
+    - push(object)
+    - pop()
+    - peek()
+    - search()
+    - size()
+
+#### Iterators & Iterables
+
+- All the above datatypes are Iterables, i.e. can be iterated
+- Iterators can be initiated with `iterable.iterator()` method, and can be traversed using a loop
+- Notable methods
+    - hasNext(), next()
+    - hasPrevious(), previous()
+    - remove()
+    - forEachRemaining(lambda) / forEach(lambda)
+
 ## Variables
 
 - Specify type - `int`, `double`, `boolean`, `String`
