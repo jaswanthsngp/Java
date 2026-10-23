@@ -837,3 +837,147 @@ public static void main() {
 }
 ```
 
+## Concurrency
+
+- Java used to follow **Shared State Concurrency Model**, until Java 5, which assumed that 
+    the threads share objects
+- In the later version, it switched to **Shared Nothing** or **Separate State** concurrency model, 
+    which assumes that the threads do not share objects / data. But communication between different 
+    levels of workers is done through channels
+
+### Threads
+
+- Thread takes in an object of a class, that defines a `public void run()` method, and also
+    - Either extends Thread class
+    - Or implements Runnable interface
+- You could also use an anonymous class to do so. Examples include
+
+```java
+public class ThreadBasedClass extends Thread {
+    public void run() {
+        System.out.println("Hello, inside a Thread");
+    }
+}
+
+public class RunnableBasedClass implements Runnable {
+    public void run() {
+        System.out.println("Hello, inside a Thread");
+    }
+}
+
+public class Main() {
+    public static void main() {
+        // Defining Runnable based implementations
+        Runnable intefaceBasedRunnable = new RunnableBasedClass();
+        Runnable anonymousRunnable = new Runnable() {
+            public void run() {
+                System.out.println("Hello, inside a Thread");
+            }
+        };
+        Runnable lambdaRunnable = () -> {
+            System.out.println("Hello, inside a Thread");
+        };
+
+        // Initializing Threads for Runnables
+        Thread runnableInterfaceThread = new Thread(interfaceBasedRunnable);
+        Thread anonymousRunnableThread = new Thread(anonymousRunnableThread);
+        Thread lambdaRunnableThread = new Thread(lambdaRunnableThread);
+        Thread threadWithAName = new Thread(lambdaRunnableThread, "Thread Name")
+        
+        // Defining & Initializing Thread Implementations
+        Thread threadObject = new ThreadBasedClassObject();
+        Thread threadAnonymousObject = new Thread("Thread Name") {
+            public void run() {
+                System.out.println("Hello, inside a Thread");
+                
+            }
+        };
+
+        // any kind of thread, can be started by using .start() method
+        threadObject.start();
+        lambdaRunnableThread.start();
+        threadAnonymousObject.start();
+
+        // Threads are also pausable, using sleep(int timeInMS) method
+        Thread exampleTread = new Thread("Some new Thread") {
+            public void run() {
+                System.out.println(getName() + "is going to sleep for 3 min");
+                Thread.sleep(3000);
+                System.out.println("Thread " + Thread.currentThread.getName() + " woke up");
+            }
+        };
+    }
+}
+```
+- Every thread starts with a `start()` method, and can be paused with a `sleep()` method
+- `stop()` method is deprecated, and we have to implement this one manually to make sure all the 
+    objects used by this thread are in a usable state before stopping the thread. Here is an example
+```java
+public class MyRunnable implements Runnable {
+    // flag which says if thread should be running
+    private boolean doStop = false;
+
+    // this is intended to be called by another thread, in case this one needs to be terminated
+    public synchronized void doStop() {
+        this.doStop = true;
+    }
+
+    private synchronized boolean keepRunning() {
+        return this.doStop == false;
+    }
+
+    @Override
+    public void run() {
+        while(keepRunning()) {
+            // keep doing what this thread should do.
+            System.out.println("Running");
+
+            try {
+                Thread.sleep(3L * 1000L);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+
+        }
+    }
+}
+
+public class MyRunnableMain {
+
+    public static void main(String[] args) {
+        MyRunnable myRunnable = new MyRunnable();
+
+        Thread thread = new Thread(myRunnable);
+
+        thread.start();
+
+        try {
+            Thread.sleep(10L * 1000L);
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+
+        // calling the stop method, from external thread
+        myRunnable.doStop();
+    }
+}
+```
+- Threads can also act as Daemons (that run independent of JVM), using `.setDaemon(true)` setting
+- You can make a thread wait for other by joining both the treads using `.join()` method
+
+### Virtual Threads
+
+- Virtual Threads are introduced in as preview in Java 19, and are permanant from Java 21
+- Virtual Threads are switched into and out of Platform Threads, which are linked to a single OS thread
+- This kind of switching happens when the vThread starts a blocking operation, like a network call
+- This lets the JVM swap other vThread into the platform thread. This works more like virtual memory 
+    handled by OS, but these threads are handled only by JVM
+- Initializing / Starting a vThread
+```java
+Runnable runnable = () -> {System.out.println("in vThread")};
+// start immediately
+Thread vThread = Thread.ofVirtual.start(runnable);
+// start later
+Thread vThreadStartLater = Thread.ofVirtual.unstarted(runnable);
+vThreadStartLater.start();
+```
