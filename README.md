@@ -981,3 +981,246 @@ Thread vThread = Thread.ofVirtual.start(runnable);
 Thread vThreadStartLater = Thread.ofVirtual.unstarted(runnable);
 vThreadStartLater.start();
 ```
+
+### Volatile Keyword and Synchronization
+
+- Any variable initialized with `volatile` keyword guarantees that
+    - Variable is referenced from Main Memory only (without loading into CPU Cache)
+    - Variable is written back to Main Memory only
+    - Instructions that are to be executed before this variable read / write are never reordered
+        to execute after this read / write
+    - Instructions that are to be executed after this variable read / write are never reordered 
+        to execute before this read / write
+- Using volatile keyword is useful in cases only one Thread writes into variable, but many read it.
+- This logic regularly fails when used alone, when there are multiple threads writing to variable
+- To tackle this problem `syncrhonized` blocks / methods are used, to make read / write actions atomic
+```java
+public class SynchornizedExample {
+    public static synchronized void staticSynchornizedMethod() {
+        // only one thread can access this method at any time, 
+        // making it atomic at class scope
+    }
+
+    public synchronized void synchronizedInstanceMethod() {
+        // this method can be accessed by only one thread per instance, making it
+        // atomic at this Instance scope
+    }
+
+    public static void staticSynchronizedBlock() {
+        // some async code
+        synchronized(SynchronizedExample.class){
+            // This block is atomic in class scope, because we pass Class as scope
+            // but anything outside this block, can be executed in parellel by thread
+        }
+        // some async code
+    }
+
+    public void synchromizedInstanceBlock() {
+        // some async code
+        synchronized(this) {
+            // this block is atomic at this object / instace scope
+            // so, only one thread per instance can access this block, at any time
+        }
+        // some async code
+    }
+}
+```
+- Sometimes, JVM allocates a shared L2 cache line (a block of cache) to two threads, leading to False Sharing. 
+- This never results in inconsistent data, but slows down the program.
+- Problem is, when an L2 cache line is updated, corresponding L1 caches (lower level CPU caches) should also be updated.
+- Since this is shared between 2 threads, update by thread A forces thread B to refresh its corresponding data, although it is up to date.
+- To avoid this slow down, `@Contended` annotation is used, for any fields that we think should have a
+    dedicated cache line
+
+### Thread Communication
+
+- Most basic form of Thread communication is through `wait()` and `notify()` methods of Object class
+- When `wait()` is called, thread waits for some other thread to release the lock of the object
+- When `notify()` or `notifyAll()` are called, it the thread holding object will release it. `notify()` and
+    `notifyAll()` can be called by only the thread using object.
+- But we need to take care of many low-level aspects when using these two, so we never use it
+- Alternatives are, **Locks**, **Semaphores**, **Blocking Queues**, and **Thread Pools**.
+- And, `wait()` is not consistent. JVM allows **Spurious Wakeup** of a thread, where it randomly 
+    comes out of `wait()` without any other thread calling `notify()`. This results in bugs, since 
+    two threads will be operating on an object at same time
+
+### Locks
+
+- Library path - `java.util.concurrent.locks.Lock`
+- Locks are managed by a standalone `Lock` object, unlike `wait()` and `notify()` which operate on 
+    the shared object
+- We acquire lock using `lock()` method before taking over a shared object, and release it using `unlock()`
+    method
+```java
+Lock lock = new Lock();
+lock.lock();
+try{
+  //do critical section code, which may throw exception
+} finally {
+  lock.unlock();
+}
+```
+- ReadWriteLock is another implementation of Lock, where the lock can be obtained either for 
+    reading, or writing
+- Rules that ReadWriteLocks follows are
+    - On ReadLock request, provide it only after WriteLock is released
+    - On WriteLock request, provide it only after all the ReadLocks and WriteLocks are released
+    - When a ReadLock is acquired, other ReadLocks can be granted
+    - When a WriteLock is acquired, no other ReadWrite Locks can be granted
+- Above two implementations create an inconsitent state, if `lock()` is called twice by the same thread
+    without calling `unlock()` in between
+- ReentrantLock and ReentrantReadWriteLocks are the other variants, where same thread can lock upto 
+    Integer.MAX_VALUE times, without having to unlock.
+
+### Semaphores
+
+- Locks have a limitation - Only one thread can access a resource at a time
+- Semaphores are used to limit the number of threads accessing a resource, upto Integer.MAX_VALUE
+- But, writing to a shared object in a semaphore is safe. So, real-world applications include
+    rate-limiting scenarios like Shared Database Pool, Shared API Pool, etc.
+- A Semaphore can be `acquired()`d and `release()`d.
+
+### Blocking Queue
+
+- Blocking Queue is a specialezed data structure for Concurrency, which is used as a channel between
+    multiple levels of threads, in an event driven architecture (like a ServiceBus in Azure)
+- Methods
+    - Waiting operations
+        - put(element)
+        - take()
+    - Polling operations (try and return false if not possible)
+        - offer(element)
+        - poll() // returns and pops tail
+        - peek() // returns head
+    - Error-Throwing operations
+        - add(element)
+        - remove()
+
+### Thread Pools
+
+- A Thread pool contains a fixed number of Threads, that are used to run tasks assigned to the Pool
+- Having fixed number of Threads eliminates the overhead of creating and closing individual threads
+- Generally, it is implemented as a BlockingQueue of tasks, from where the internal threads
+    take tasks, whenever the threads are free.
+- `ExecutorService` is the default interface, used for implementation of a Thread Pool in Java. It is
+    implemented by
+    - ThreadPoolExecutor
+    - ScheduledThreadPoolExecutor
+- ExecutorServices are created using factory methods
+    - Executors.newSingleThreadExecutor()
+    - Executors.newFixedThreadPool(10)
+    - Executors.newScheduledThreadPool(10)
+    - Executors.newVirtualThreadPerTaskExecutor()
+- To run tasks using an executor, we can use one of the following
+    - execute(Runnable) -> void
+        - Doesn't return any value, but just submits the task and tracks till completion / failure
+        - Debugging is hard, because even exceptions are not caught
+    - submit(Runnable) -> Future
+        - Returns a Future, indicating the exception raised by Runnable. null return means success
+        - Runnables don't return a value, so the Future is only used for exception handling
+    - submit(Callable) -> Future
+        - Returns a Future object, with value returned by callable and any exception thrown
+        - Future.get() method can be used to get the return value, and process later
+    - invokeAny(Set<Callable>) -> Future
+        - Waits for completion / failure of any one task, and returns futures for that
+    - invokeAll(Set<Callable>) -> Set<Future>
+        - Waits for completion / failure of all the tasks, and returns futures for those
+- Finally, executorService can be termniated through
+    - shutdown()
+        - Waits for all the tasks to finish, then exits
+        - But this also occurs in a new thread, so main thread doesn't wait
+    - shutDownNow()
+        - Forces current tasks to finish, and exits
+        - But this also occurs in a new thread, so main thread doesn't wait
+    - awaitTermination(int waitTime, TimeUnit timeUnit)
+        - Blocks the main thread until service has shut down, or waitTime is over
+        - Generally not needed, since shutdown is called in finally block by best pratice
+- Some code samples
+```java
+// .execute()
+public void excecutorServiceExecuteRunnables() {
+    ExecutorService executorService = Executor.newFixedThreadPool(10);
+    Runnable runnable = () -> {
+        System.out.println("Running " + Thread.currentThread().getName());
+    };
+
+    try {
+        for(int i=0; i<20; i++) {
+            executorService.execute(runnable);
+        }
+    } catch (Exception e) {
+        e.printStackTrace();
+    } finally {
+        executor.shutdown();
+    }
+}
+
+// .submit(Runnable)
+public void excecutorServiceSubmitRunnables() {
+    ExecutorService executorService = Executor.newFixedThreadPool(10);
+    ArrayList<Future> futures;
+    Runnable runnable = () -> {
+        System.out.println("Running " + Thread.currentThread().getName());
+    };
+
+    try {
+        for(int i=0; i<20; i++) {
+            Future future = executorService.submit(runnable);
+            futures.add(future);
+        }
+
+        for(Future future: Futures) {
+            if(future != null) {
+                future.get().printStackTrace();
+            }
+        }
+    } catch (Exception e) {
+        e.printStackTrace();
+    } finally {
+        executor.shutdown();
+    }
+}
+
+// .submit(Callable)
+public void excecutorServiceSubmitRunnables {
+    ExecutorService executorService = Executor.newFixedThreadPool(10);
+
+    Callable callable = new Callable() {
+        public Object call() throws Exception() {
+            return "Running " + Thread.currentThread().getName(); 
+        }
+    };
+
+    try {
+        for(int i=0; i<20; i++) {
+            Future future = executorService.submit(callable);
+            futures.add(future);
+        }
+
+        for(Future future: Futures) {
+            if(future instanceOf String) {
+                System.out.println(future.get());
+            } else {
+                future.get().printStackTrace();
+            }
+        }
+    } catch (Exception e) {
+        e.printStackTrace();
+    } finally {
+        executor.shutdown();
+    }
+}
+```
+
+### Non Blocking Concurrency
+
+- All the algorithms and data structures discussed above are used for Blocking Concurrency, i.e.
+    the thread waits until the lock is granted.
+- In non-blocking algorithms, threads never enter the wating state, and are never prone to deadlocks
+- This will be extremely useful for I/O intensive applications (such as writing to files / network calls),
+    where each I/O reuquest is separate, and there would be no shared resources to manipulate
+- This is also applicable to DB queries, because DB guarantees inconsistent state is not generated, 
+    if any two queries targetting same resource are executed concurrently.
+- But for CPU intensive tasks, it is easier to have blocking algorithms, since it makes handling
+    objects and threads easier.
+
