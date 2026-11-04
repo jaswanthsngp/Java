@@ -1137,11 +1137,23 @@ try{
         - Generally not needed, since shutdown is called in finally block by best pratice
 - Some code samples
 ```java
+public static void sampleTask() {
+    long time = (long)(Math.random() * 10000);
+    System.out.println("Starting " + Thread.currentThread().getName() + " which runs for " + time / 1000.0 + "s");
+    try {
+        Thread.sleep(time);
+    } catch (InterruptedException e) {
+        e.printStackTrace();
+    }
+    System.out.println(Thread.currentThread().getName() + " completed execution");
+}
+
 // .execute()
-public void excecutorServiceExecuteRunnables() {
-    ExecutorService executorService = Executor.newFixedThreadPool(10);
+public static void excecutorServiceExecuteRunnables() {
+    ExecutorService executorService = Executors.newFixedThreadPool(10);
     Runnable runnable = () -> {
-        System.out.println("Running " + Thread.currentThread().getName());
+        sampleTask();
+        System.out.println(Thread.currentThread().getName() + " completed execution");
     };
 
     try {
@@ -1151,16 +1163,16 @@ public void excecutorServiceExecuteRunnables() {
     } catch (Exception e) {
         e.printStackTrace();
     } finally {
-        executor.shutdown();
+        executorService.shutdown();
     }
 }
 
 // .submit(Runnable)
-public void excecutorServiceSubmitRunnables() {
-    ExecutorService executorService = Executor.newFixedThreadPool(10);
-    ArrayList<Future> futures;
+public static void excecutorServiceSubmitRunnables() {
+    ExecutorService executorService = Executors.newFixedThreadPool(10);
+    ArrayList<Future> futures = new ArrayList<>();
     Runnable runnable = () -> {
-        System.out.println("Running " + Thread.currentThread().getName());
+        sampleTask();
     };
 
     try {
@@ -1169,26 +1181,26 @@ public void excecutorServiceSubmitRunnables() {
             futures.add(future);
         }
 
-        for(Future future: Futures) {
-            if(future != null) {
-                future.get().printStackTrace();
+        for(Future future: futures) {
+            if(future.get() != null) {
+                System.out.println(future.get());
             }
         }
     } catch (Exception e) {
         e.printStackTrace();
     } finally {
-        executor.shutdown();
+        executorService.shutdown();
     }
 }
 
 // .submit(Callable)
-public void excecutorServiceSubmitRunnables {
-    ExecutorService executorService = Executor.newFixedThreadPool(10);
+public static void excecutorServiceSubmitCallables() {
+    ExecutorService executorService = Executors.newFixedThreadPool(10);
+    ArrayList<Future> futures = new ArrayList<>();
 
-    Callable callable = new Callable() {
-        public Object call() throws Exception() {
-            return "Running " + Thread.currentThread().getName(); 
-        }
+    Callable callable = () -> {
+        sampleTask();
+        return Thread.currentThread().getName();
     };
 
     try {
@@ -1197,17 +1209,13 @@ public void excecutorServiceSubmitRunnables {
             futures.add(future);
         }
 
-        for(Future future: Futures) {
-            if(future instanceOf String) {
-                System.out.println(future.get());
-            } else {
-                future.get().printStackTrace();
-            }
+        for(Future future: futures) {
+            System.out.println(future.get());
         }
     } catch (Exception e) {
         e.printStackTrace();
     } finally {
-        executor.shutdown();
+        executorService.shutdown();
     }
 }
 ```
@@ -1223,4 +1231,60 @@ public void excecutorServiceSubmitRunnables {
     if any two queries targetting same resource are executed concurrently.
 - But for CPU intensive tasks, it is easier to have blocking algorithms, since it makes handling
     objects and threads easier.
+
+### CompletableFutures
+
+- CompletableFuture is the non-blocking implementation similar to ExecutorService & Future, 
+    introduced in Java 8.
+- This implements `CompletableStage` and `Future` interfaces, and has additional features like 
+    method chaining, rich exception handling apis, etc.
+- Some of the main methods
+    - runAsync(() -> {})
+    - supplyAsync(() -> {return something;})
+    - thenApply((result) -> result + "transform")
+    - thenAccept((result) -> {})
+    - thenRun(() -> {})
+    - thenCompose((result) -> {return newCompletableFuture})
+    - thenCombine(anotherCompletableFuture, (thisResult, thatResult) -> {return result})
+    - exceptionally(exception -> {/*do smoething with exception*/})
+    - whenComplete((result, exception) -> {/*do smoething with exception*/})
+    - handle((result, exception) -> {/*do smoething with exception*/ return something;})
+    - join() / get() // main thread gets blocked on this call, don't use unless necesssary
+    - allOf(future1, future2, future3, ...) // main thread gets blocked on this call, don't use unless necesssary
+    - anyOf(future1, future2, future3, ...) // main thread gets blocked on this call, don't use unless necesssary
+- Sample Code
+```java
+public static void sampleTask() {
+    long time = (long)(Math.random() * 10000);
+    System.out.println("Starting " + Thread.currentThread().getName() + " which runs for " + time / 1000.0 + "s");
+    try {
+        Thread.sleep(time);
+    } catch (InterruptedException e) {
+        e.printStackTrace();
+    }
+    System.out.println(Thread.currentThread().getName() + " completed execution");
+}
+
+public static void completableFutureRunAsync() {
+    for(int i=0; i<20; i++) {
+        CompletableFuture.runAsync(() -> {
+            sampleTask();
+        });
+    }
+}
+
+public static void completableFutureSupplyAsync() {
+    for(int i=0; i<20; i++) {
+        CompletableFuture.supplyAsync(() -> {
+                sampleTask();
+                return Thread.currentThread().getName();
+            })
+                .thenApply(name -> name.toUpperCase())
+                .thenAccept(name -> System.out.println(name))
+                .exceptionally(e -> {e.printStackTrace(); return null;});
+        // by chaining methods this way, everything doesn't get blocked waiting for a
+        // single loop to execute, like we did in excecutorServiceSubmitCallables
+    }
+}
+```
 
