@@ -7,7 +7,6 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
 
-/* Pending: Add JSON file support to add to and get back from file */
 
 public class TaskHandler {
     ArrayList<Task> tasks;

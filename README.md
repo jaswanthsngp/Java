@@ -117,6 +117,59 @@ class Main {
 }
 ```
 
+##### Regular Expressions
+
+- Java Regex is maintained by following two classes
+    - java.util.regex.Pattern
+    - java.util.regex.Matcher
+- Pattern is used to Compile regex from a String, and do basic matching (returns boolean)
+- Matcher takes Pattern as an input, and has capability to do advanced opertions (iterations on matches, etc.)
+- Syntax
+    - `.` is wildcard
+    - `*` means any number of chracters, and not a wildcard (like in Python / JS)
+    - `.*` is universal wildcard
+    - `^` matches only start of string
+    - `$` matches only end of string
+    - `[]` matches any character inside square brackets
+    - `()` matches substring bounded by parantheses
+    - `-` is used to denote range, like `[a-z]`
+    - `\` is the escape character
+    - Class Codes
+        - `\\d` for Digits
+        - `\\D` for non-digits
+        - `\\w` for words (`[a-zA-z_0-9]`)
+        - `\\W` for non-words
+        - `\\s` for spaces, tabs, and newlines
+        - `\\h` for only spaces and tabs
+    - Quantifier
+        - `*` matches 0 or more matches
+        - `+` matches 1 or more matches
+        - `{n}` matches n matches
+        - `{n-m}` matches n to m matches
+- Examples
+```java
+
+String text = "This is a sample string where regex searches for is";
+String regex = "is";
+
+// simplest
+boolean hasIs = Pattern.matches(regex, text);
+
+// advanced
+Pattern pattern = Pattern.compile(regex);
+Matcher matcher = pattern.matcher(text);
+
+while(matcher.find()){
+    System.out.println("Found match at: "  + matcher.start() + " to " + matcher.end());
+}
+```
+
+- String class also has some inbuilt methods for regex matching. Those are
+    - matches(regex) -> boolean
+    - split(regex) -> String[]
+    - replaceFirst(regex, replacement) -> string
+    - replaceAll(regex, replacement) -> string
+
 #### Arrays
 
 - Length is fixed
@@ -292,6 +345,49 @@ class Main {
     - hasPrevious(), previous()
     - remove()
     - forEachRemaining(lambda) / forEach(lambda)
+
+#### DateTime
+
+- Handled in `java.time` module, and all classes create immutable objects
+
+##### LocalDateTime
+- `java.time.LocalDateTime` is most used to represent DateTime, and acts independent of timezone
+- Methods
+    - now() -> LocalDateTime
+    - of(year, month, date, hour, minute) -> LocalDateTime
+    - parse("2015-02-20T06:30:00") -> LocalDateTime
+    - plus(), plusDays(), plusHours(), etc.
+    - minus(), minusDays(), minusHours(), etc.
+    - format(DateTimeFormatter) -> String
+    - format(DateTimeFormatter).withLocale(Locale) -> String
+
+##### ZonedDateTime
+- Can have TimeZone data, in addition to LocalDateTime
+- Example
+```java
+ZoneId zoneId = ZoneId.of("Europe/Paris");
+ZonedDateTime zonedDateTime = ZonedDateTime.of(localDateTime, zoneId);
+```
+
+##### OffsetDateTime
+- LocalDateTime + a time zone offset
+```java
+ZoneOffset offset = ZoneOffset.of("+02:00");
+
+OffsetDateTime offSetByTwo = OffsetDateTime
+  .of(localDateTime, offset);
+```
+
+##### Period & Duration
+
+- Both of these can be used as values in `plus()` and `minus()` methods of LocalDate and LocalTime
+respectiely, and LocalDateTime can be used with both, and to get differences between several dates
+- Period is for days, weeks, months and years; and Duration is for hours, minutes, seconds, etc.
+```java
+LocalDateTime initialDateTime = LocalDateTime.now();
+LocalDateTime finalDateTime = initalDateTime.plus(Period.ofDays(5)).plus(Duration.ofSeconds(30));
+```
+
 
 ## Variables
 
@@ -1286,5 +1382,150 @@ public static void completableFutureSupplyAsync() {
         // single loop to execute, like we did in excecutorServiceSubmitCallables
     }
 }
+```
+
+## Networking
+
+- Networking in Java is done by Sockets.There are two types of Scoekts we can use
+    - ServerScokets - Cretaes a socket that anyone on internet can connect and listen to
+    - Socket - Also called client socket, used to connect to any server
+- Communication between Client and Server through sockets is done through Streams.
+- Input and output streams can be initiated through `getInputStream()` and `getOutputStream()` methods
+    from socket.
+- Initiating Sockets
+    - ServerSocket
+        - ServerSocket(int port)
+        - ServverSocket(int port, int clientQueueLimit)
+        - ServerSocket(int port, int clientQueueLimit, InetAddress serverIP)
+        - ServerSocket().bind(port, int clientQueueLimit)
+    - Socket
+        - Socket(String hostDomainName, int port)
+        - Socket(InetAdreess serverIP, int port)
+        - Socket(String hostDomainName, int port, InetAddress localAddress, int localPort)
+        - Socket(InetAdreess serverIP, int port, InetAddress localAddress, int localPort)
+        - Socket() // a coonect method with one of four definitions can be used to connect later
+- Network Communication
+    - ServerSocket
+        - Initate using Constructor
+        - Set timeout for connection wait using `setSoTimeout(int timeout)` method
+        - Wait for Clinet Request using `accept()` method. This will wait till the timeout set in
+            previous step, and will wait indefinitely if not set
+        - Usually, `accept()` and its following processing runs in an infinite loop, so
+            that server stays online for max time.
+    - Socket
+        - Constructor / connect() method tried to connect to server based on params, and throws 
+            IOException if connection failed.
+        - After connection, it does some to and fro conmunication with server, and closes
+            as defined by program.
+
+## CryptoGraphy
+
+- A method of encrypting & decrypting data
+
+### Hashing
+
+- Encryption only, no decryption
+- HSA-256 algorithm is generally used, and it is big enough to not cause collisions in a universe's lifetime.
+- Done through `MessageDigest` class
+
+```java
+private void hashText(String s) throws NoSuchAlgorithmException {
+    MessageDigest digester = MessageDigest.getInstance("SHA-256");
+    byte[] input = s.getBytes();
+    byte[] digest = digester.digest(input)
+    System.out.println("Input: " + s);
+    Utils.printByteArray("Hash"+ digest);
+}
+```
+
+- Digested strings always have the same length irrespective of input, and it is determined by algorithm.
+- Usually used in Password Hashing, Digital Signatures, etc.
+
+### Encryption
+
+- In encryption, we convert a string to a cipher using a key, and use that cipher for communication
+    or storage
+- Reciever program will have the decryption key (might be same as the encryption key, 
+    depending on algorithm), which is used to convert the cipher back to original data string
+- Encryptions are categorized as two types
+    - Symmetric - if same key is used for encryption and decryption
+    - Asymmetric - if different keys are used for encryption and decryption
+- Currently, AES (Advanced Encryption Standard) is used to implement Symmetric encryption, where 
+    block size is 128 bits, and key size could be 128 / 192 / 256 bits
+```java
+// Symmetric Example
+
+// Initialize
+KeyGenerator keyGenerator = KeyGenerator.getInstance("AES");
+generator.init(192);
+Key key = keyGenerator.generateKey();
+Cipher cipher = Cipher.getInstance("AES/ECB/PKCS5Padding");
+
+byte[] input = "some random string to encrypt".getBytes();
+Utils.printText(input);
+
+// Encrypt to Cipher
+cipher.init(Cipher.ENCRYPT_MODE, key);
+byte[] encryptedInput = cipher.doFinal(input);
+Utils.printBytesArray(encryptedInput);
+
+// Decrypt
+cipher.init(Cipher.DECRYPT_MODE, key);
+byte[] decryptedInput = cipher.doFinal(encryptedInput);
+Utils.printText(decryptedInput);
+```
+- Assymmetric encryption uses RSA / ECC algorithms, which are more suited for this. RSA is not suited for
+    long texts, so we generally use it for basic auth only.
+```java
+// Asymmetric Example
+
+// Initialize
+KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance("RSA");
+generator.init(1024);
+KeyPair keyPair = keyGenerator.generateKeyPair();
+Cipher cipher = Cipher.getInstance("RSA");
+
+byte[] input = "some random string to encrypt".getBytes();
+Utils.printText(input);
+
+// Encrypt to Cipher
+cipher.init(Cipher.ENCRYPT_MODE, keyPair.getPrivate());
+byte[] encryptedInput = cipher.doFinal(input);
+Utils.printBytesArray(encryptedInput);
+
+// Decrypt
+cipher.init(Cipher.DECRYPT_MODE, keyPair.getPublic());
+byte[] decryptedInput = cipher.doFinal(encryptedInput);
+Utils.printText(decryptedInput);
+```
+
+### Signatures
+
+- Signatures are used to validate the data, after recieving it
+- `Signature` class in Java is responsible for doing this
+- This makes sure we can reject the data if the string is tampered in transit
+- Also called Message Authentication Code, and is usually implmented by a HMAC algorithm
+- Used to sign keys during transit, so that tampered keys will get auto-rejected
+
+```java
+// Initialize
+KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance("RSA");
+generator.init(1024);
+KeyPair keyPair = keyGenerator.generateKeyPair();
+
+String data = "some random string to encrypt";
+
+// sign
+Signature signAlgorithm = Signature.getInstance("SHA256WithRSA");
+signAlgorithm.initSign(keyPair.getPrivate());
+signAlgorithm.update(data.getBytes());
+Byte[] signature = signAlgorithm.sign();
+
+
+// verify
+Signature verifyAlgorithm = Signature.getInstance("SHA256WithRSA");
+verifyAlgorithm.initVerify(keyPair.getPublic());
+verifyAlgorithm.update(data.getBytes());
+boolean matches = verifyAlgorithm.verify(signature); // true
 ```
 
