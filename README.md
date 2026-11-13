@@ -1529,3 +1529,48 @@ verifyAlgorithm.update(data.getBytes());
 boolean matches = verifyAlgorithm.verify(signature); // true
 ```
 
+## Functional Programming
+
+- In Java, functional programming is done using Higher Order Functions, and Functional Interfaces, and Streams
+- Higher Order Functions
+    - A function that either takes or returns another function
+    - Comparators is a good example for this
+- Function Interfaces
+    - Interface where only one method is not defined, but the rest is
+    - These can be implemented by a Lambda Expression
+    - Some useful Functional interfaces
+        - Predicate(Object o) -> Boolean
+        - UnaryOperator(Object o) -> Object
+        - BinaryOperator<T>(T o1, T o2) -> T
+        - Supplier() -> Object o
+        - Consumer(Object o) -> void
+    - When creating a functional interface, you can optionally implement `java.util.function.Function`, 
+        which comes with some other perks like functional composition methods, like
+            - and()
+            - or()
+            - compose()
+            - andThen()
+
+### Streams
+
+- Streams are highly used in Functional programming, and to transform array / collection data
+    for processing
+- Stream of a collection can be created using `stream()` method, or `Stream.of()` factory method
+- Custom streams can be generated using `Stream.builder()` and `Stream.generate()` methods, wihtout need
+    of collections
+- Random Streams can be created using `Random().double()` or a primitive data type equivalent.
+- String can be converted to a stream using `chars()` method, and Files using `Files.lines()` factory
+- Some useful stream methods
+    - filter(Object o -> Boolean)
+    - skip(Integer)
+    - map(Object o1 -> Object o2)
+    - sorted()
+    - count()
+    - findFirst()
+    - findAny()
+    - reduce((Object o1, Object o2) -> Object)
+    - parellelStream() // to start a stream for all object in a stream, useful for multi-dimention arrays
+    - collect() // to save it as a collection at end
+    - ofNullable(Object o) // to return something in case stream is empty
+    - close() // in case a terminal operation like collection() is not applied to end the stream
+- Careless use of Streams can cause memory leaks, so be sure to close with a terminal operation.
