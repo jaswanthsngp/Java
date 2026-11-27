@@ -1574,3 +1574,47 @@ boolean matches = verifyAlgorithm.verify(signature); // true
     - ofNullable(Object o) // to return something in case stream is empty
     - close() // in case a terminal operation like collection() is not applied to end the stream
 - Careless use of Streams can cause memory leaks, so be sure to close with a terminal operation.
+
+## Spring Boot
+
+- Spring Boot is a popualar Java framework used for building web applications, and is an abstraction
+    to Spring Framework in Java
+- Best used with Gradle
+- Typical architecture would be Controller / REST API Controller -> Business Logic Layer -> Data Access Layer
+- Spring has different types of annotations, which are used to specify the type of object. Here are some heavily used ones.
+
+| Annotation | What it does | Annotates | Part of |
+|---|---|---|---|
+| @SpringBootApplication | Main annotation to start the app | Class | Core Framework |
+| @Component | Generic Spring managed component | Class | Core Framework |
+| @Configuration | Marks the class as a configuration class | Class | Core Framework |
+| @Bean | Marks a factory method, inside a configuration class | Method | Core Framework |
+| @AutoWired | Used to say that the Field is auto-instantiated by Spring, because its class is a @Component | Field | Core Framework |
+| @Qualifier | Used with @Autowired to give name of the bean we are using, to avoid confusion | Field | Core Framework |
+| @Primary | The default @Qualifier @Component | Class | Core Framework |
+| @Scope | Sets the scope of a component to a request, session, singleton, etc. | Class | Core Framework |
+| @DependsOn | To something is dependent on another thing | Class / Method | Core Framework | 
+| @Lazy | Instantiation is done when needed, not at application load. Used with @Bean, @Component, @Configuration or @Autowired | Any | Core Framework |
+| @Value | Injects values from properties files | Field | Core Framework |
+| @PropertySource | To say which .properties file this @Configuration class is using | Class | Core Framework |
+| @RestController | Represents the class that acts as REST API layer. Path specified by @RequestMapping, and defaults to `/` | Class | REST API |
+| @RequestMapping | Assignes API Subpath to the RestController | Class | REST API |
+| @GetMapping | Marks the method as GET Request | Method | REST API |
+| @PostMapping | Marks the method as POST Request | Method | REST API |
+| @PutMapping | Marks the method as PUT Request | Method | REST API |
+| @PatchMapping | Marks the method as PATCH Request | Method | REST API |
+| @DeleteMapping | Marks the method as DELETE Request | Method | REST API |
+| @PathVariable | Reads variable value from request path | Field | REST API |
+| @RequestParam | Reads variable value from request query | Field | REST API |
+| @RequestBody | Reads Request Body data | Field | REST API |
+| @ResponseBody | Used to specify that the method responds directly to HTTP reuqest, when using @Controller on class | Method | REST API |
+| @ResponseStatus | Used to specify Status Code returned with method / exception class | Method / Class | REST API |
+| @RequestHeader | Used to read request headers | Field | REST API |
+| @CookieValue | Used to read cookie values | Field | REST API |
+| @CroossOrigin | Enables CORS for the request, from a set of domains | Method / Class | REST API | 
+| @Controller | Represents a Controller in MVC, not customized for REST APIs | Class | Core Framework |
+| @Service | Repesents a class in Business Logic Layer | Class | Core Framework |
+| @Repository | Represents a class in Data Access Layer | Class | Core Framework |
+| @Entity | Defines a Database Entity | Class | JPA |
+| @Transactional | Defines a method as single transaction, handling auto rollback | Method | JPA |
+
