@@ -1618,3 +1618,300 @@ boolean matches = verifyAlgorithm.verify(signature); // true
 | @Entity | Defines a Database Entity | Class | JPA |
 | @Transactional | Defines a method as single transaction, handling auto rollback | Method | JPA |
 
+### Spring Security
+
+- [Spring Security](https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-starter-security) is a widely adopted package that lets us configure application level security
+- This automatically handles common vulnerabilities like 
+    - Session fixation
+    - Clickjacking
+    - Site Request Forgery, etc.
+- You can also authorize users / apps through following methods
+    - User Name / Password auth
+    - SSO / Okta / LDAP
+    - App Level Authorization
+    - Intra App Authorization (like OAuth)
+    - Microservice Security (tokens, JWT)
+    - Method Level Security
+- Core Concepts
+    - Authentication
+        - Answers "Who are you?"
+        - Uses User ID + some kind of method to authenticate, or multiple of them, like
+            - Knowledge Based
+                - Password
+                - Security Question
+            - Possession Based
+                - OTP
+                - Keys / Certificates
+    - Authorization
+        - Answers "Can user do this?"
+        - Usually a Scope that will have to lookup somewhere
+    - Principal
+        - Currently logged in account, in context of application
+    - Granted Authority
+        - List of Authorization Scopes that can be assigned to users
+    - Roles
+        - Grouping of Authorities, that are assigned to user
+
+### How to Authenticate?
+
+- Add `spring-boot-starter-security` as dependency, and we'll create a new Security configuration class,
+    with a `@Configuration` annotation
+- As soon as the dependency is added, a default filter is added on top of the app, intercepting every
+    request for authentication.
+- This filter checks for a UserDetailsService Bean for custom config, but defaults to creating a new user
+    with user name `user`, and an auto-generated password (which can be found in logs)
+    - A custom default user name and password can be added as `spring.security.user.name` and 
+        `spring.security.user.password` in `application.properties` file
+- UserDetails Service uses an any `UserDetailsManager` implementation to handle user details. Like,
+    - `InMemoryUserDetailsManager` has all the user data added in code, good only for POC apps with no real users
+    - `JdbcUserDetailsManager` which uses a DB to store user data.
+    - or a Custom Implementation of the `UserDetailsManager` interface, which can be used with other external integrations
+- Sample SecurityConfig file looks like this
+
+```java
+@Configuration
+public class SecurityConfig {
+
+    @Bean
+    // PasswordEncoder for encrypting the passwords
+    public PasswordEncoder passwordEncoder() {
+        // return NoOpPasswordEncoder.getInstance(); // for test
+        return new BCryptPasswordEncoder(); // for prod
+    }
+
+    @Bean
+    // using in-memory user store
+    public UserDetailsService userDetailsService(PasswordEncoder passwordEncoder) {
+        return new InMemoryUserDetailsManager();
+    }
+
+    @Bean
+    // using JDBC user store
+    public UserDetailsService userDetailsService(DataSource dataSource) {
+        return new JdbcUserDetailsManager(dataSource);
+    }
+
+    @Bean
+    // to create test users, optional
+    public CommandLineRunner createInitialUser(
+            UserDetailsManager userDetailsManager,
+            PasswordEncoder passwordEncoder) {
+
+        return args -> {
+            if (!userDetailsManager.userExists("admin")) {
+
+                UserDetails user = User.builder()
+                        .username("admin")
+                        .password(passwordEncoder.encode("admin123"))
+                        .roles("ADMIN", "USER")
+                        .build();
+
+                userDetailsManager.createUser(user);
+            }
+            if (!userDetailsManager.userExists("user")) {
+
+                UserDetails user = User.builder()
+                        .username("user")
+                        .password(passwordEncoder.encode("user123"))
+                        .roles("USER")
+                        .build();
+
+                userDetailsManager.createUser(user);
+            }
+        };
+    }
+}
+```
+
+- For JDBC based auth, we need to define some other configs like a DataSourceConfig, and an SQL schema
+    file for Spring to initialize DB
+
+```java
+@Configuration
+public class SecurityConfig {
+
+    // configs from applicaton.properties file
+    @Value("${spring.datasource.url}")
+    private String url;
+
+    @Value("${spring.datasource.username}")
+    private String username;
+
+    @Value("${spring.datasource.password}")
+    private String password;
+
+    @Value("${spring.datasource.driver-class-name}")
+    private String driverClassName;
+
+    @Bean
+    // Initialize a datasource for JDBC Auth
+    public DataSource dataSource() {
+
+        DriverManagerDataSource dataSource =
+                new DriverManagerDataSource();
+
+        dataSource.setDriverClassName(driverClassName);
+        dataSource.setUrl(url);
+        dataSource.setUsername(username);
+        dataSource.setPassword(password);
+
+        return dataSource;
+    }
+}
+```
+
+```SQL
+-- Location: src/main/resources/schema.sql
+
+DROP TABLE IF EXISTS authorities;
+DROP TABLE IF EXISTS users;
+
+CREATE TABLE users (
+                       username VARCHAR(50) NOT NULL PRIMARY KEY,
+                       password VARCHAR(500) NOT NULL,
+                       enabled BOOLEAN NOT NULL
+);
+
+CREATE TABLE authorities (
+                             username VARCHAR(50) NOT NULL,
+                             authority VARCHAR(50) NOT NULL,
+                             CONSTRAINT fk_authorities_users
+                                 FOREIGN KEY (username) REFERENCES users(username)
+);
+
+CREATE UNIQUE INDEX ix_auth_username
+    ON authorities (username, authority);
+```
+
+- For JPA based authentication, we need to give our custom implementations of UserDetails and 
+    UserDetailsService, and Autowire the custom UserDetailsService into Config class.
+- This is on top of JPA implementations like Entity class and Repository interface for each DB table
+
+```java
+// Custom UserDetails implementation
+public class MyUserDetails implements UserDetails {
+
+    private String username;
+    private String password;
+    private List<GrantedAuthority> authorities;
+    private boolean active;
+
+    MyUserDetails() {
+        this.username = "user";
+    }
+
+    public MyUserDetails(User user) {
+        this.username = user.getUsername();
+        this.password = user.getPassword();
+        this.active = user.isActive();
+        this.authorities = Arrays.stream(user.getRoles().split(","))
+                .map(SimpleGrantedAuthority::new)
+                .collect(Collectors.toList());
+    }
+
+    public MyUserDetails(String username) {
+        this.username = username;
+    }
+
+
+    @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        return this.authorities;
+    }
+
+    @Override
+    public @Nullable String getPassword() {
+        return this.password;
+    }
+
+    @Override
+    public String getUsername() {
+        return this.username;
+    }
+
+    @Override
+    public boolean isAccountNonExpired() {
+        return active;
+    }
+
+    @Override
+    public boolean isAccountNonLocked() {
+        return active;
+    }
+
+    @Override
+    public boolean isCredentialsNonExpired() {
+        return active;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return active;
+    }
+}
+```
+
+```java
+// Custom UserDetailsService implementation
+
+@Service
+public class MyUserDetailsService implements UserDetailsService {
+
+    @Autowired
+    UserRepository userRepository;
+
+    @Override
+    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+        Optional<User> user = userRepository.findByUsername(username);
+        user.orElseThrow(() -> new UsernameNotFoundException("Username not found"));
+        return user.map(MyUserDetails::new).get();
+    }
+}
+```
+
+```java
+// Witing it to SecurityConfig class
+
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    @Autowired
+    UserDetailsService userDetailsService;
+
+    // other auth logic
+
+}
+```
+
+
+### How to Authorize?
+
+- As of 2026, Spring uses a `securityFilterChain` bean for authorizing requests. This takes a HttpSecurity
+    object as a param, lets us add config, `build()` method returns an object of type
+    `SecurityFilterChain`, which Spring Boot uses as a filter after authentication.
+- HttpSecurity method `authorizeHttpRequests` lets us add rules for filtering out based on roles.
+- Rules are executed in the precedence we add, so make sure to add rules from most restricted to least
+    restricted orders
+- This bean must be in Security Config class, along with `EnableWebSecurity` tag
+```java
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+            .authorizeHttpRequests(auth -> auth 
+                    // add rules here, from most restricted to least restricted, by chaining auth
+                        .requestMatchers("/admin").hasRole("ADMIN") // matching requests using paths
+                        .requestMatchers("/user").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers("/**").permitAll() // an exception for public pages
+                        .anyRequest().authenticated()
+            ).formLogin(Customizer.withDefaults());
+            // using a form for user to login
+        return http.build();
+    }
+}
+```
+
