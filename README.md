@@ -1915,3 +1915,179 @@ public class SecurityConfig {
 }
 ```
 
+#### With JWT
+
+- JSON Web Token - has 3 parts, which contain following data
+    - Header
+        - alg(rithm used for encryption)
+        - typ(e of token, usually "jwt")
+    - Claims / Payload / Body
+        - sub(ject - acts as a user identifier)
+        - iat (Issued AT, in epoch time)
+        - exp (optinal - expiry time)
+        - other metadata about user
+    - Signature
+        - checksum of header and claims, signed by a salt. This is used to check for tampering
+- Speciality of JWT is - you don't need to lookup into DB for token validity. Reject request if
+    signature is invalid
+- To use JWT auth using Spring Boot, we need to use an external library like jjwt (others can also be used)
+- First, we define a Service that can be used to encode / decode tokens
+```java
+@Service
+public class JwtUtil {
+
+//    @Value("${app.jwt.secret}")
+//    String jwtSecret;
+//    SecretKey key = Keys.hmacShaKeyFor(jwtSecret.getBytes());
+
+    SecretKey key = Jwts.SIG.HS256.key().build();
+    // Good practice is to get this from app secrets, so all the requests will have a consistent sign
+
+    private Claims extractClaims(String token) {
+        return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+    }
+
+    private <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
+        final Claims claims = extractClaims(token);
+        return claimsResolver.apply(claims);
+    }
+
+    public String extractUsername(String token) {
+        return extractClaim(token, Claims::getSubject);
+    }
+
+    public Date extractExpiration(String token) {
+        return extractClaim(token, Claims::getExpiration);
+    }
+
+    private Boolean isTokenExpired(String token) {
+        final Date expiration = extractExpiration(token);
+        return expiration.before(new Date());
+    }
+
+    public Boolean validateToken(String token, UserDetails userDetails) {
+        final String username = extractUsername(token);
+        return  (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
+    }
+
+    private String createToken(Map<String, Object> claims, String subject) {
+        return Jwts.builder()
+                .subject(subject)
+                .claims(claims)
+                .issuedAt(new Date(System.currentTimeMillis()))
+                .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60))
+                .signWith(key).compact();
+    }
+
+    public String generateToken(UserDetails userDetails) {
+        Map<String, Object> claims = new HashMap<String, Object>();
+        String subject = userDetails.getUsername();
+        return createToken(claims, subject);
+    }
+}
+```
+- Then, we intercept all the requests going to spring using a custom filter, specifically to check
+    and validate Bearer token that is used with JWT.
+- Here, we are intercepting to validate our Bearer token, and then sending UserNamePassowordToken that is
+    used by Spring here downstream.
+```java
+@Component
+public class JwtRequestFilter extends OncePerRequestFilter {
+
+    @Autowired
+    JwtUtil jwtUtil;
+    @Autowired
+    MyUserDetailsService myUserDetailsService;
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+
+        String authHeader = request.getHeader("Authorization");
+        String username = null;
+        String token = null;
+
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            token = authHeader.substring(7);
+            username = jwtUtil.extractUsername(token);
+        }
+
+        if(username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+            UserDetails userDetails = myUserDetailsService.loadUserByUsername(username);
+
+            UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+            usernamePasswordAuthenticationToken.setDetails(new WebAuthenticationDetails(request));
+
+            SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
+        }
+
+        filterChain.doFilter(request,response);
+    }
+}
+```
+- And configure it to execute before the actual Spring Boot's filter
+```java
+@Bean
+public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    http
+        .csrf(csrf -> csrf.disable()) // keep this disabled for local testing
+        .authorizeHttpRequests(authorizationManagerRequestMatcherRegistry ->
+                authorizationManagerRequestMatcherRegistry
+                        .requestMatchers("/user**").hasRole("USER")
+                        .requestMatchers("/admin**").hasRole("ADMIN")
+                        .requestMatchers("/authenticate").permitAll()
+                        // leaving this out to let users authenticate.
+                        // Add that logic in this API definition
+                        .requestMatchers("/").permitAll()
+                        .anyRequest().authenticated()
+        )
+        .sessionManagement(sessionManagementRequestMatcherRegistry ->
+                sessionManagementRequestMatcherRegistry.
+                sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                // making the sessions stateless, so session tokens (login / logout)
+                // won't be added by Spring Boot
+        )
+        .addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class);
+        // and finally, add our custom filter to check for Bearer token
+    return http.build();
+}
+```
+
+#### OAuth
+
+- Used for authorization between two Applications
+- Terms
+    - (Protected) Resource - Whatever things that the asking app needs access on
+    - Resource Owner - User we are authenticating with
+    - Resource Server - App which has these resources
+    - Client - App asking for access on Resource
+    - Authorization Server - Issues tokens to client
+- Authorization Flow -> The complete worksflow (3 legged, for tokens that live on server for a long time)
+    - User has to login to Client Service
+    - Client Requests a Token from Authorization Server
+    - Authorization Server send a prompt to Resource Owner for approval on scopes
+    - Resource Owner grants approval
+    - Authorization Server sends Authorization Token
+    - Client Sends it back to Authorization Server for Access Token
+    - Auth Server sends Access Token to Client
+    - Client sends requests to Resource Server with this Access Token
+    - Resource Server validates token, and responds with data
+- Implicit Flow -> a Shorter version, skips Authorization token part (less secure, for shorter TTLs, on Web Apps)
+    - User has to login to Client Service
+    - Client Requests a Token from Authorization Server
+    - Authorization Server send a prompt to Resource Owner for approval on scopes
+    - Resource Owner grants approval
+    - Auth Server sends Access Token to Client
+    - Client sends requests to Resource Server with this Access Token
+    - Resource Server validates token, and responds with data
+- Client Credentials Flow (between two microservices)
+    - Client Requests a Token from Authorization Server
+    - Auth Server validates Client ID and Credentials (let's say client secret / certifiate / federated creds / trust boundary)
+    - Auth Server sends Access Token to Client
+    - Client sends requests to Resource Server with this Access Token
+    - Resource Server validates token, and responds with data
+- Single Sign On (works only when OAuth providers are really well known and trusted)
+    - In signup page, you ask user to authorize with one of OAuth providers (Google, GitHub, Microsoft, etc)
+    - Since they're already logged in to one of these on the browser, they grant you an authorization token
+        for this user
+    - This offloads the Authentication burden on your app, and is secure because those big names can't
+        mess up in thier authentication
