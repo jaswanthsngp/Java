@@ -2091,3 +2091,39 @@ public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Excepti
         for this user
     - This offloads the Authentication burden on your app, and is secure because those big names can't
         mess up in thier authentication
+
+### Actuators
+
+- Actuators bring production-ready features to app, like monitoring, gathering metrics, etc.
+- Can be injected to spring by using `spring-boot-starter-actuator` dependency
+
+| Actuator Endpoint | URL | Description |
+|---|---|---|
+| health | `/actuator/health` | Displays application health status |
+| info | `/actuator/info` | Displays application information |
+| beans | `/actuator/beans` | Lists all Spring beans |
+| env | `/actuator/env` | Displays environment properties |
+| configprops | `/actuator/configprops` | Displays configuration properties |
+| metrics | `/actuator/metrics` | Displays application metrics |
+| loggers | `/actuator/loggers` | Views and modifies logging levels |
+| mappings | `/actuator/mappings` | Displays all request mappings |
+| conditions | `/actuator/conditions` | Displays auto-configuration conditions |
+| caches | `/actuator/caches` | Displays cache information |
+| scheduledtasks | `/actuator/scheduledtasks` | Displays scheduled tasks |
+| threaddump | `/actuator/threaddump` | Displays thread dump |
+| heapdump | `/actuator/heapdump` | Downloads JVM heap dump |
+| shutdown | `/actuator/shutdown` | Shuts down the application |
+| httpexchanges | `/actuator/httpexchanges` | Displays HTTP request-response exchanges |
+| auditevents | `/actuator/auditevents` | Displays audit events |
+| flyway | `/actuator/flyway` | Displays Flyway migration details |
+| liquibase | `/actuator/liquibase` | Displays Liquibase migration details |
+| prometheus | `/actuator/prometheus` | Exposes metrics for Prometheus |
+| logfile | `/actuator/logfile` | Displays application log file |
+| startup | `/actuator/startup` | Displays application startup information |
+| quartz | `/actuator/quartz` | Displays Quartz scheduler information |
+| sessions | `/actuator/sessions` | Displays Spring Session information |
+| integrationgraph | `/actuator/integrationgraph` | Displays Spring Integration graph |
+
+- By default, only health and info endpoints are enabled. Rest should be enabled by adding a comma
+    separated list in `management.endpoints.web.exposure.include` property
+
